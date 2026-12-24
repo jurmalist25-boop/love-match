@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>💘 Love Match — подбор второй половинки</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+  <div class="bg-orbs">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">💘</div>
+        <div>
+          <h1>Love Match <span class="ver-badge" id="app-version">v1.0</span></h1>
+          <p class="subtitle">Умный подбор второй половинки для компании</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="profile-chip hidden" id="profile-chip" title="Открыть и изменить свою анкету">
+          <span class="profile-chip-emoji" id="profile-chip-emoji">😎</span>
+          <span class="profile-chip-name" id="profile-chip-name">Профиль</span>
+          <span class="profile-chip-edit">✏️</span>
+        </button>
+        <button type="button" class="btn-mini hidden" id="logout-btn">Выйти</button>
+      </div>
+    </header>
+
+    <div class="lan-bar" id="lan-bar">
+      <span>🌐 Ссылка на сайт:</span>
+      <strong id="lan-url">…</strong>
+      <button class="btn-mini" id="copy-lan-btn" title="Скопировать ссылку">📋 Копировать</button>
+      <span class="pill role-pill" id="role-badge">👤 Гость</span>
+      <button class="btn-mini hidden" id="btn-open-roster" title="Панель администратора">⚙️ Админ-панель</button>
+      <div class="stats-pills hidden">
+        <span class="pill male-pill">👨 Мужчин: <b id="stat-males">0</b></span>
+        <span class="pill female-pill">👩 Женщин: <b id="stat-females">0</b></span>
+      </div>
+    </div>
+
+    <main>
+      <!-- СТАРТОВЫЙ ЭКРАН (статическая веб-версия): создать игру или войти по ссылке -->
+      <section class="tab-panel" id="panel-start">
+        <div class="card form-card">
+          <div class="card-header">
+            <h2>💘 Love Match — игра для компании</h2>
+            <p>Создайте игру, отправьте друзьям ссылку — пусть заполняют анкеты, а алгоритм подберёт каждому вторую половинку.</p>
+          </div>
+
+          <div class="start-actions">
+            <button type="button" class="btn-primary btn-large" id="btn-create-game">
+              🎉 Создать новую игру
+            </button>
+          </div>
+
+          <div class="start-join">
+            <label for="input-game-link">Уже есть ссылка от организатора? Вставьте её сюда:</label>
+            <input type="text" id="input-game-link" placeholder="https://…/?g=abcdef1234" autocomplete="off" />
+            <button type="button" class="btn-secondary" id="btn-join-game">Войти в игру</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ВКЛАДКА 1: АНКЕТА УЧАСТНИКА -->
+      <section class="tab-panel active" id="panel-form">
+        <div class="card form-card">
+          <div class="card-header">
+            <button type="button" class="btn-mini profile-back-btn hidden" id="btn-close-profile">← Назад к подбору</button>
+            <h2 id="form-title">Заполни анкету и найди свою половинку ✨</h2>
+            <p>Алгоритм сопоставит возраст, интересы и текст «о себе» — строго <strong>мужчина + женщина</strong>.</p>
+          </div>
+
+          <form id="player-form" autocomplete="off">
+            <div class="form-grid">
+              <div class="field">
+                <label for="input-name">Твоё имя</label>
+                <input
+                  type="text"
+                  id="input-name"
+                  placeholder="Например: Алексей или Мария"
+                  maxlength="40"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label for="input-year">Год рождения</label>
+                <input
+                  type="number"
+                  id="input-year"
+                  placeholder="Например: 1996"
+                  min="1940"
+                  max="2012"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Пол <span class="hint">(пары подбираются строго М + Ж)</span></label>
+              <div class="gender-selector">
+                <label class="gender-option male-opt">
+                  <input type="radio" name="gender" value="male" required />
+                  <span class="gender-box">
+                    <span class="g-icon">👨</span>
+                    <span class="g-label">Мужской</span>
+                  </span>
+                </label>
+                <label class="gender-option female-opt">
+                  <input type="radio" name="gender" value="female" required />
+                  <span class="gender-box">
+                    <span class="g-icon">👩</span>
+                    <span class="g-label">Женский</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Выбери эмодзи вместо фото: <span class="selected-emoji-preview" id="emoji-preview">😎</span></label>
+              <div class="emoji-grid" id="emoji-grid"></div>
+              <input type="hidden" id="input-emoji" value="😎" />
+            </div>
+
+            <div class="field">
+              <label>Быстрые теги интересов <span class="hint">(выбери до 6 — поможет алгоритму)</span></label>
+              <div class="tags-grid" id="tags-grid"></div>
+            </div>
+
+            <div class="field">
+              <label for="input-about">
+                Кратко о себе и увлечениях
+                <span class="char-counter" id="char-counter">0 / 350</span>
+              </label>
+              <textarea
+                id="input-about"
+                rows="3"
+                maxlength="350"
+                placeholder="Например: Люблю походы в горы, настолки по пятницам, хороший кофе, сериалы и чувство юмора..."
+                required
+              ></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary btn-large" id="submit-btn">
+                💌 Отправить анкету в игру
+              </button>
+            </div>
+            <div class="form-feedback" id="form-feedback"></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ВКЛАДКА 2: ЭКРАН ПОДБОРА (С АНИМАЦИЕЙ) -->
+      <section class="tab-panel" id="panel-stage">
+        <div class="stage-wrapper">
+          <div class="stage-controls card">
+            <div class="stage-controls-left">
+              <h2>🎰 Арена совпадений</h2>
+              <p class="stage-hint">Нажмите кнопку — алгоритм найдёт тебе лучшую пару среди противоположного пола (👨 + 👩)!</p>
+            </div>
+            <div class="stage-controls-right">
+              <label class="toggle-sound">
+                <input type="checkbox" id="sound-toggle" checked />
+                <span>🔊 Звук</span>
+              </label>
+              <button class="btn-primary" id="btn-match-all">
+                💘 Найти пару
+              </button>
+            </div>
+          </div>
+
+          <!-- ИНТЕРАКТИВНЫЙ ЭКРАН-РУЛЕТКА -->
+          <div class="arena card" id="match-arena">
+            <div class="arena-status" id="arena-status">
+              Нажмите «Найти пару» — и алгоритм подберёт тебе идеальную пару!
+            </div>
+
+            <div class="slots-stage">
+              <!-- ЛЕВЫЙ СЛОТ: МУЖЧИНА -->
+              <div class="slot-card slot-male" id="slot-male">
+                <div class="slot-role">👨 Мужчина</div>
+                <div class="slot-emoji" id="slot-male-emoji">❓</div>
+                <div class="slot-name" id="slot-male-name">Ожидание...</div>
+                <div class="slot-meta" id="slot-male-meta"></div>
+                <div class="slot-about" id="slot-male-about"></div>
+              </div>
+
+              <!-- ЦЕНТР: СЕРДЦЕ И ПРОЦЕНТ -->
+              <div class="slot-heart-center" id="slot-heart-center">
+                <div class="heart-pulse" id="heart-pulse">❤️</div>
+                <div class="compat-score" id="compat-score">—</div>
+                <div class="compat-label">совместимость</div>
+              </div>
+
+              <!-- ПРАВЫЙ СЛОТ: ЖЕНЩИНА -->
+              <div class="slot-card slot-female" id="slot-female">
+                <div class="slot-role">👩 Женщина</div>
+                <div class="slot-emoji" id="slot-female-emoji">❓</div>
+                <div class="slot-name" id="slot-female-name">Ожидание...</div>
+                <div class="slot-meta" id="slot-female-meta"></div>
+                <div class="slot-about" id="slot-female-about"></div>
+              </div>
+            </div>
+
+            <!-- ВЕРДИКТ ПО ТЕКУЩЕЙ ПАРЕ -->
+            <div class="verdict-box hidden" id="verdict-box">
+              <div class="verdict-title" id="verdict-title"></div>
+              <ul class="verdict-reasons" id="verdict-reasons"></ul>
+              <div class="verdict-next-wrap hidden" id="verdict-next-wrap">
+                <button class="btn-primary" id="btn-next-pair">➡️ Показать следующего кандидата</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ИТОГОВАЯ ДОСКА ВСЕХ ПОДОБРАННЫХ ПАР РАУНДА -->
+          <div class="results-board card hidden" id="results-board">
+            <div class="board-header">
+              <h3 id="board-title">🏆 Результаты подбора</h3>
+              <button class="btn-secondary btn-small" id="btn-replay-round">🔄 Повторить поиск</button>
+            </div>
+            <div class="pairs-grid" id="pairs-grid"></div>
+            <div class="unmatched-box hidden" id="unmatched-box"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ВКЛАДКА 3: СПИСОК УЧАСТНИКОВ И УПРАВЛЕНИЕ -->
+      <section class="tab-panel" id="panel-roster">
+        <div class="card roster-card">
+          <div class="roster-header">
+            <div>
+              <h2>⚙️ Панель администратора</h2>
+              <p class="stage-hint">Список автоматически обновляется каждые 3 секунды у всех в локальной сети. Гость может удалить только свою анкету; управление всеми анкетами доступно администратору (хост-компьютеру).</p>
+            </div>
+            <div class="roster-actions">
+              <button class="btn-mini" id="btn-roster-back">← Назад к подбору</button>
+              <div id="admin-only-actions" class="roster-actions hidden">
+                <button class="btn-secondary" id="btn-load-demo">✨ Добавить демо-игроков</button>
+                <button class="btn-danger" id="btn-reset-all">🗑️ Очистить игру</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="roster-columns">
+            <div class="roster-col">
+              <h3 class="col-title male-title">👨 Мужчины (<span id="count-males">0</span>)</h3>
+              <div class="players-list" id="list-males"></div>
+            </div>
+            <div class="roster-col">
+              <h3 class="col-title female-title">👩 Женщины (<span id="count-females">0</span>)</h3>
+              <div class="players-list" id="list-females"></div>
+            </div>
+          </div>
+
+          <div class="history-section" id="history-section">
+            <h3>📜 История последних мэтчей</h3>
+            <div class="history-list" id="history-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="static_api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
